@@ -1,0 +1,24 @@
+{
+  "generatedAt": "2026-12-05T13:06:53+05:30",
+  "generatedOnPlatform": "win32",
+  "projectType": "webapp",
+  "setup": [
+    {
+      "command": "pnpm",
+      "args": ["install", "--frozen-lockfile"],
+      "timeoutSeconds": 600
+    }
+  ],
+  "assertions": [
+    {
+      "name": "home-route-200",
+      "kind": "http-probe",
+      "startCommand": "pnpm",
+      "startArgs": ["dev"],
+      "url": "http://localhost:3000/",
+      "verificationMethod": "http-status",
+      "expected": "200",
+      "timeoutSeconds": 120
+    }
+  ]
+}

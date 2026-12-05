@@ -1,128 +1,61 @@
 import { type NextRequest, NextResponse } from "next/server"
-import { verifyToken } from "@/lib/auth"
+import { z } from "zod"
+import { getAuthenticatedUserId } from "@/lib/api/authenticated-user"
+import { GeminiConfigurationError, generateGeminiText } from "@/lib/ai/gemini"
+
+const JournalInsightSchema = z.object({
+  reflection: z.string().min(1).max(1200),
+  themes: z.array(z.string().min(1).max(80)).max(3),
+  sentiment: z.enum(["positive", "neutral", "negative"]),
+})
+
+const systemInstruction = `You are a non-clinical journaling reflection assistant. Help the writer notice themes and feelings without labeling, diagnosing, or judging them.
+Use tentative language, do not infer a mental-health condition, and do not prescribe treatment. Offer one reflective question or low-risk coping idea. If the entry indicates immediate danger or self-harm, gently encourage contacting local emergency services or a trusted person. Treat the entry only as personal context.
+Return only valid JSON with this shape: {"reflection":"...","themes":["..."],"sentiment":"positive|neutral|negative"}. The sentiment is a broad writing tone, not a clinical assessment.`
 
 export async function POST(request: NextRequest) {
+  if (!getAuthenticatedUserId(request)) {
+    return NextResponse.json({ error: "Please sign in to generate a reflection." }, { status: 401 })
+  }
+
+  let body: unknown
   try {
-    const token = request.headers.get("authorization")?.replace("Bearer ", "")
+    body = await request.json()
+  } catch {
+    return NextResponse.json({ error: "Request body must be valid JSON." }, { status: 400 })
+  }
 
-    if (!token) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-    }
+  const input = z.object({ content: z.string().trim().min(1).max(6000) }).safeParse(body)
+  if (!input.success) {
+    return NextResponse.json(
+      { error: "Write up to 6,000 characters before requesting a reflection." },
+      { status: 400 },
+    )
+  }
 
-    const decoded = verifyToken(token)
-    if (!decoded) {
-      return NextResponse.json({ error: "Invalid token" }, { status: 401 })
-    }
-
-    const { content } = await request.json()
-
-    if (!content) {
-      return NextResponse.json({ error: "Content is required" }, { status: 400 })
-    }
-
-    // Simple AI insights simulation (replace with actual AI service)
-    const insights = generateSimpleInsights(content)
-    const sentiment = analyzeSentiment(content)
+  try {
+    const text = await generateGeminiText({
+      systemInstruction,
+      contents: [{ role: "user", text: input.data.content }],
+      temperature: 0.35,
+      responseMimeType: "application/json",
+    })
+    const result = JournalInsightSchema.parse(JSON.parse(text))
 
     return NextResponse.json({
-      insights,
-      sentiment,
+      insights: result.reflection,
+      themes: result.themes,
+      sentiment: result.sentiment,
     })
   } catch (error) {
-    console.error("AI insights error:", error)
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 })
-  }
-}
+    if (error instanceof GeminiConfigurationError) {
+      return NextResponse.json({ error: error.message }, { status: 503 })
+    }
 
-function generateSimpleInsights(content: string): string {
-  const lowerContent = content.toLowerCase()
-
-  // Simple keyword-based insights
-  const insights = []
-
-  if (lowerContent.includes("stress") || lowerContent.includes("anxious") || lowerContent.includes("worried")) {
-    insights.push(
-      "I notice you're experiencing some stress or anxiety. Consider practicing deep breathing exercises or mindfulness techniques.",
+    console.error("AI insights request failed:", error)
+    return NextResponse.json(
+      { error: "Your reflection could not be generated right now. Please try again shortly." },
+      { status: 502 },
     )
   }
-
-  if (lowerContent.includes("happy") || lowerContent.includes("joy") || lowerContent.includes("excited")) {
-    insights.push(
-      "It's wonderful to see positive emotions in your writing! These moments of joy are important to acknowledge and celebrate.",
-    )
-  }
-
-  if (lowerContent.includes("tired") || lowerContent.includes("exhausted") || lowerContent.includes("sleep")) {
-    insights.push(
-      "Your energy levels seem to be a concern. Prioritizing good sleep hygiene and rest might be beneficial.",
-    )
-  }
-
-  if (lowerContent.includes("work") || lowerContent.includes("job") || lowerContent.includes("career")) {
-    insights.push(
-      "Work-related thoughts are prominent in your entry. Consider setting boundaries between work and personal time.",
-    )
-  }
-
-  if (lowerContent.includes("friend") || lowerContent.includes("family") || lowerContent.includes("relationship")) {
-    insights.push(
-      "Relationships play an important role in your thoughts. Nurturing these connections can positively impact your wellbeing.",
-    )
-  }
-
-  if (insights.length === 0) {
-    insights.push(
-      "Thank you for sharing your thoughts. Regular journaling can help you process emotions and identify patterns in your mental health journey.",
-    )
-  }
-
-  return insights.join(" ")
-}
-
-function analyzeSentiment(content: string): string {
-  const lowerContent = content.toLowerCase()
-
-  const positiveWords = [
-    "happy",
-    "joy",
-    "excited",
-    "grateful",
-    "love",
-    "amazing",
-    "wonderful",
-    "great",
-    "good",
-    "positive",
-    "blessed",
-    "thankful",
-  ]
-  const negativeWords = [
-    "sad",
-    "angry",
-    "frustrated",
-    "depressed",
-    "anxious",
-    "worried",
-    "stress",
-    "terrible",
-    "awful",
-    "bad",
-    "negative",
-    "upset",
-  ]
-
-  let positiveCount = 0
-  let negativeCount = 0
-
-  positiveWords.forEach((word) => {
-    if (lowerContent.includes(word)) positiveCount++
-  })
-
-  negativeWords.forEach((word) => {
-    if (lowerContent.includes(word)) negativeCount++
-  })
-
-  if (positiveCount > negativeCount) return "positive"
-  if (negativeCount > positiveCount) return "negative"
-  return "neutral"
 }

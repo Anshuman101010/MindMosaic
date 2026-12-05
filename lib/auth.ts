@@ -2,7 +2,14 @@ import bcrypt from "bcryptjs"
 import jwt from "jsonwebtoken"
 import { prisma } from "./prisma"
 
-const JWT_SECRET = process.env.JWT_SECRET || "your-secret-key-change-in-production"
+function getJwtSecret() {
+  const secret = process.env.JWT_SECRET?.trim()
+  if (secret) return secret
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("JWT_SECRET must be set in production.")
+  }
+  return "your-secret-key-change-in-production"
+}
 
 export async function hashPassword(password: string) {
   return bcrypt.hash(password, 12)
@@ -13,12 +20,12 @@ export async function verifyPassword(password: string, hashedPassword: string) {
 }
 
 export function generateToken(userId: string) {
-  return jwt.sign({ userId }, JWT_SECRET, { expiresIn: "7d" })
+  return jwt.sign({ userId }, getJwtSecret(), { expiresIn: "7d" })
 }
 
 export function verifyToken(token: string) {
   try {
-    return jwt.verify(token, JWT_SECRET) as { userId: string }
+    return jwt.verify(token, getJwtSecret()) as { userId: string }
   } catch {
     return null
   }

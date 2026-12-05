@@ -5,7 +5,7 @@ import { MoodChart } from "@/components/dashboard/mood-chart"
 import { InsightsPanel } from "@/components/dashboard/insights-panel"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Brain, Heart, BookOpen, Plus, UserIcon, LogOut } from "lucide-react"
+import { Brain, Heart, BookOpen, Plus, UserIcon, LogOut, MessageCircleHeart, Sparkles } from "lucide-react"
 import Link from "next/link"
 
 interface MoodEntry {
@@ -101,13 +101,13 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-cyan-50 to-rose-50">
+    <div className="min-h-screen bg-[radial-gradient(ellipse_at_top_left,_var(--tw-gradient-stops))] from-teal-50 via-slate-50 to-rose-50">
       {/* Header */}
-      <header className="bg-white/80 backdrop-blur-sm border-b border-slate-200 sticky top-0 z-50">
+      <header className="sticky top-0 z-50 border-b border-white/70 bg-white/75 backdrop-blur-xl">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
-              <Brain className="w-5 h-5 text-primary-foreground" />
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-700 text-white shadow-sm shadow-teal-900/20">
+              <Brain className="h-5 w-5" />
             </div>
             <span className="text-xl font-semibold">MindMosaic</span>
           </div>
@@ -127,18 +127,22 @@ export default function DashboardPage() {
       <div className="container mx-auto px-4 py-8">
         {/* Welcome Section */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">
+          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-teal-200 bg-white/70 px-3 py-1 text-xs font-medium text-teal-800 shadow-sm">
+            <Sparkles className="h-3.5 w-3.5" />
+            Your personal wellbeing space
+          </div>
+          <h1 className="mb-2 text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">
             {getGreeting()}, {userData?.name?.split(" ")[0] || "there"}!
           </h1>
-          <p className="text-muted-foreground">
-            Welcome to your mental health dashboard. Track your progress and gain insights into your wellbeing.
+          <p className="max-w-2xl text-slate-600">
+            Make space for a check-in, notice what matters, and choose one gentle next step.
           </p>
         </div>
 
         {/* Quick Actions */}
-        <div className="grid md:grid-cols-2 gap-4 mb-8">
+        <div className="mb-8 grid gap-4 md:grid-cols-3">
           <Link href="/mood">
-            <Card className="hover:shadow-md transition-shadow cursor-pointer">
+            <Card className="h-full cursor-pointer border-white/80 bg-white/80 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
               <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-lg">
                   <Heart className="w-5 h-5 text-primary" />
@@ -156,7 +160,7 @@ export default function DashboardPage() {
           </Link>
 
           <Link href="/journal">
-            <Card className="hover:shadow-md transition-shadow cursor-pointer">
+            <Card className="h-full cursor-pointer border-white/80 bg-white/80 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
               <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-lg">
                   <BookOpen className="w-5 h-5 text-secondary" />
@@ -168,6 +172,24 @@ export default function DashboardPage() {
                 <Button variant="outline" className="w-full gap-2 bg-transparent">
                   <Plus className="w-4 h-4" />
                   New Journal Entry
+                </Button>
+              </CardContent>
+            </Card>
+          </Link>
+
+          <Link href="/support">
+            <Card className="h-full cursor-pointer border-teal-100 bg-gradient-to-br from-white to-teal-50/80 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-2 text-lg">
+                  <MessageCircleHeart className="h-5 w-5 text-teal-700" />
+                  Talk it through
+                </CardTitle>
+                <CardDescription>Reflect with your AI wellbeing companion</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button className="w-full gap-2 rounded-xl bg-teal-700 hover:bg-teal-800">
+                  <Sparkles className="h-4 w-4" />
+                  Open companion
                 </Button>
               </CardContent>
             </Card>
@@ -215,7 +237,7 @@ export default function DashboardPage() {
 
           {/* Insights Sidebar */}
           <div>
-            <InsightsPanel moodEntries={moodEntries} journalEntries={journalEntries} />
+            <InsightsPanel hasData={moodEntries.length > 0 || journalEntries.length > 0} />
           </div>
         </div>
       </div>

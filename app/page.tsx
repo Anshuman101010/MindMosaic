@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button"
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Brain, Heart, BookOpen, BarChart3, Shield, Sparkles } from "lucide-react"
+import { Brain, Heart, BookOpen, BarChart3, ShieldCheck, Sparkles, MessageCircleHeart } from "lucide-react"
 import Link from "next/link"
 
 export default function HomePage() {
@@ -23,8 +23,8 @@ export default function HomePage() {
             <Link href="#how-it-works" className="text-muted-foreground hover:text-foreground transition-colors">
               How It Works
             </Link>
-            <Link href="#pricing" className="text-muted-foreground hover:text-foreground transition-colors">
-              Pricing
+            <Link href="#companion" className="text-muted-foreground hover:text-foreground transition-colors">
+              AI Companion
             </Link>
           </nav>
           <div className="flex items-center gap-3">
@@ -41,28 +41,49 @@ export default function HomePage() {
       </header>
 
       {/* Hero Section */}
-      <section className="py-20 px-4">
-        <div className="container mx-auto text-center max-w-4xl">
-          <Badge variant="secondary" className="mb-6">
-            <Sparkles className="w-3 h-3 mr-1" />
-            AI-Powered Mental Health Insights
+      <section className="relative isolate overflow-hidden px-4 py-24 sm:py-32">
+        <div className="pointer-events-none absolute -left-24 top-8 -z-10 h-80 w-80 animate-float rounded-full bg-teal-200/50 blur-3xl" />
+        <div className="pointer-events-none absolute -right-20 top-28 -z-10 h-96 w-96 animate-float rounded-full bg-rose-200/40 blur-3xl [animation-delay:1.5s]" />
+        <div className="container mx-auto max-w-5xl text-center">
+          <Badge variant="secondary" className="mb-6 animate-fade-up border border-teal-100 bg-white/70 px-4 py-2 text-teal-900 shadow-sm">
+            <Sparkles className="mr-2 h-4 w-4" />
+            A thoughtful AI companion, on your terms
           </Badge>
-          <h1 className="text-4xl md:text-6xl font-bold text-balance mb-6">
-            Your Journey to Better <span className="text-primary">Mental Health</span> Starts Here
+          <h1 className="animate-fade-up text-balance text-5xl font-semibold tracking-tight text-slate-950 sm:text-6xl lg:text-7xl">
+            Make room for <span className="bg-gradient-to-r from-teal-700 via-cyan-700 to-rose-600 bg-clip-text text-transparent">how you feel.</span>
           </h1>
-          <p className="text-xl text-muted-foreground text-pretty mb-8 max-w-2xl mx-auto">
-            Track your daily moods, journal your thoughts, and receive personalized AI insights to understand patterns
-            and improve your mental wellbeing.
+          <p className="mx-auto mb-9 mt-6 max-w-2xl animate-fade-up text-pretty text-lg leading-8 text-slate-600 [animation-delay:120ms] sm:text-xl">
+            Check in with your mood, write without judgment, and use Gemini-powered reflections to notice patterns and
+            explore a gentle next step.
           </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+          <div className="flex animate-fade-up flex-col justify-center gap-3 [animation-delay:220ms] sm:flex-row">
             <Link href="/signup">
-              <Button size="lg" className="text-lg px-8">
-                Start Your Journey
+              <Button size="lg" className="h-12 rounded-xl bg-teal-700 px-7 text-base shadow-lg shadow-teal-900/15 hover:bg-teal-800">
+                Begin a check-in
               </Button>
             </Link>
-            <Button variant="outline" size="lg" className="text-lg px-8 bg-transparent">
-              Watch Demo
-            </Button>
+            <Link href="#how-it-works">
+              <Button variant="outline" size="lg" className="h-12 rounded-xl border-slate-300 bg-white/70 px-7 text-base">
+                See how it works
+              </Button>
+            </Link>
+          </div>
+          <div className="mx-auto mt-12 grid max-w-3xl gap-3 text-left sm:grid-cols-3">
+            {[
+              { label: "Check in", detail: "Track mood, energy, and calm", icon: Heart },
+              { label: "Reflect", detail: "Get gentle AI-generated prompts", icon: Sparkles },
+              { label: "Choose", detail: "Keep what helps; skip what doesn't", icon: ShieldCheck },
+            ].map((item, index) => (
+              <div
+                key={item.label}
+                className="animate-fade-up rounded-2xl border border-white/80 bg-white/65 p-4 shadow-sm backdrop-blur transition duration-300 hover:-translate-y-1 hover:shadow-md"
+                style={{ animationDelay: `${300 + index * 90}ms` }}
+              >
+                <item.icon className="mb-3 h-5 w-5 text-teal-700" />
+                <p className="font-semibold text-slate-900">{item.label}</p>
+                <p className="mt-1 text-sm text-slate-500">{item.detail}</p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
@@ -77,75 +98,75 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-            <Card className="border-0 shadow-sm">
+          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            <Card className="border-white/80 bg-white/80 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
               <CardHeader>
                 <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mb-4">
                   <Heart className="w-6 h-6 text-primary" />
                 </div>
                 <CardTitle>Daily Mood Tracking</CardTitle>
                 <CardDescription>
-                  Simple, intuitive mood logging with customizable emotions and intensity levels.
+                  A quick daily check-in for mood, energy, and anxiety, with room for context.
                 </CardDescription>
               </CardHeader>
             </Card>
 
-            <Card className="border-0 shadow-sm">
+            <Card className="border-white/80 bg-white/80 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
               <CardHeader>
                 <div className="w-12 h-12 bg-secondary/10 rounded-lg flex items-center justify-center mb-4">
                   <BookOpen className="w-6 h-6 text-secondary" />
                 </div>
                 <CardTitle>AI-Enhanced Journaling</CardTitle>
                 <CardDescription>
-                  Write freely with AI-powered insights that help you understand your thoughts and patterns.
+                  Write privately, then request a Gemini-generated reflection and themes when you choose.
                 </CardDescription>
               </CardHeader>
             </Card>
 
-            <Card className="border-0 shadow-sm">
+            <Card className="border-white/80 bg-white/80 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
               <CardHeader>
                 <div className="w-12 h-12 bg-accent/10 rounded-lg flex items-center justify-center mb-4">
                   <BarChart3 className="w-6 h-6 text-accent" />
                 </div>
                 <CardTitle>Personalized Analytics</CardTitle>
                 <CardDescription>
-                  Visualize your mental health trends and discover what influences your wellbeing.
+                  See your self-reported mood and energy trends over time without clinical labels.
                 </CardDescription>
               </CardHeader>
             </Card>
 
-            <Card className="border-0 shadow-sm">
+            <Card id="companion" className="border-white/80 bg-white/80 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
               <CardHeader>
                 <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mb-4">
                   <Brain className="w-6 h-6 text-primary" />
                 </div>
-                <CardTitle>Smart Insights</CardTitle>
+                <CardTitle>Weekly AI Reflection</CardTitle>
                 <CardDescription>
-                  AI analyzes your entries to provide personalized recommendations and coping strategies.
+                  Request a short summary of recent patterns, a reflection question, and one optional small experiment.
                 </CardDescription>
               </CardHeader>
             </Card>
 
-            <Card className="border-0 shadow-sm">
+            <Card className="border-white/80 bg-white/80 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
               <CardHeader>
                 <div className="w-12 h-12 bg-secondary/10 rounded-lg flex items-center justify-center mb-4">
-                  <Shield className="w-6 h-6 text-secondary" />
+                  <ShieldCheck className="w-6 h-6 text-secondary" />
                 </div>
                 <CardTitle>Privacy First</CardTitle>
                 <CardDescription>
-                  Your data is encrypted and secure. You control what you share and with whom.
+                  Chat is not saved to your journal. Journal and mood data are sent to Gemini only when you request AI help.
                 </CardDescription>
               </CardHeader>
             </Card>
 
-            <Card className="border-0 shadow-sm">
+            <Card className="border-white/80 bg-white/80 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg">
               <CardHeader>
                 <div className="w-12 h-12 bg-accent/10 rounded-lg flex items-center justify-center mb-4">
-                  <Sparkles className="w-6 h-6 text-accent" />
+                  <MessageCircleHeart className="w-6 h-6 text-accent" />
                 </div>
-                <CardTitle>Gentle Reminders</CardTitle>
+                <CardTitle>Supportive Conversation</CardTitle>
                 <CardDescription>
-                  Customizable notifications that encourage healthy habits without being intrusive.
+                  Talk through a moment, try a grounding exercise, or find words for what is on your mind.
                 </CardDescription>
               </CardHeader>
             </Card>
@@ -159,7 +180,7 @@ export default function HomePage() {
           <div className="text-center mb-16">
             <h2 className="text-3xl md:text-4xl font-bold mb-4">Simple Steps to Better Mental Health</h2>
             <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-              Start your journey in just a few minutes with our guided setup process.
+              Small, flexible practices can make reflection feel more approachable.
             </p>
           </div>
 
@@ -170,7 +191,7 @@ export default function HomePage() {
               </div>
               <h3 className="text-xl font-semibold mb-3">Track Your Mood</h3>
               <p className="text-muted-foreground">
-                Log your daily emotions with our simple, visual mood tracker. Takes less than 30 seconds.
+                Add a quick mood and energy check-in. Your scores are personal reflections, not clinical measurements.
               </p>
             </div>
 
@@ -180,7 +201,7 @@ export default function HomePage() {
               </div>
               <h3 className="text-xl font-semibold mb-3">Journal Your Thoughts</h3>
               <p className="text-muted-foreground">
-                Write about your day, feelings, or anything on your mind. Our AI helps you reflect deeper.
+                Write in your own words. Request an AI reflection only when you want one.
               </p>
             </div>
 
@@ -190,7 +211,7 @@ export default function HomePage() {
               </div>
               <h3 className="text-xl font-semibold mb-3">Gain Insights</h3>
               <p className="text-muted-foreground">
-                Discover patterns, triggers, and personalized strategies to improve your mental wellbeing.
+                Explore possible patterns and choose a small next step that feels right for you.
               </p>
             </div>
           </div>
@@ -198,20 +219,18 @@ export default function HomePage() {
       </section>
 
       {/* CTA Section */}
-      <section className="py-20 px-4 bg-primary/5">
+      <section className="px-4 py-20">
         <div className="container mx-auto text-center max-w-3xl">
-          <h2 className="text-3xl md:text-4xl font-bold mb-6">Ready to Transform Your Mental Health?</h2>
+          <h2 className="text-3xl md:text-4xl font-semibold tracking-tight mb-6">Start with one honest moment.</h2>
           <p className="text-xl text-muted-foreground mb-8">
-            Join thousands of users who have already started their journey to better mental wellness with MindMosaic.
+            No streaks to keep and no perfect answers. Just a calm place to check in, reflect, and begin again.
           </p>
           <Link href="/signup">
-            <Button size="lg" className="text-lg px-8">
-              Start Free Today
+            <Button size="lg" className="rounded-xl bg-teal-700 px-8 text-lg hover:bg-teal-800">
+              Create your space
             </Button>
           </Link>
-          <p className="text-sm text-muted-foreground mt-4">
-            No credit card required • 14-day free trial • Cancel anytime
-          </p>
+          <p className="mt-4 text-sm text-muted-foreground">MindMosaic supports reflection; it does not provide therapy or crisis care.</p>
         </div>
       </section>
 
@@ -238,7 +257,7 @@ export default function HomePage() {
             </div>
           </div>
           <div className="mt-8 pt-8 border-t border-border text-center text-sm text-muted-foreground">
-            © 2024 MindMosaic. All rights reserved. Built with care for your mental health journey.
+            © 2026 MindMosaic. Built with care for your wellbeing journey.
           </div>
         </div>
       </footer>

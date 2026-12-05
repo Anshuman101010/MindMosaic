@@ -1,232 +1,133 @@
 "use client"
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { useState } from "react"
+import { Brain, Loader2, MessageCircleHeart, RefreshCw, Sparkles } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
-import { Progress } from "@/components/ui/progress"
-import { TrendingUp, TrendingDown, Minus, Brain, Heart, Zap } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 
-interface MoodEntry {
-  id: string
-  mood: number
-  energy: number
-  anxiety: number
-  createdAt: string
-}
-
-interface JournalEntry {
-  id: string
-  sentiment?: string
-  createdAt: string
+interface WeeklyReview {
+  summary: string
+  patterns: string[]
+  reflectionQuestion: string
+  gentleExperiment: string
 }
 
 interface InsightsPanelProps {
-  moodEntries: MoodEntry[]
-  journalEntries: JournalEntry[]
+  hasData: boolean
 }
 
-export function InsightsPanel({ moodEntries, journalEntries }: InsightsPanelProps) {
-  // Calculate insights
-  const recentEntries = moodEntries.slice(0, 7) // Last 7 days
-  const olderEntries = moodEntries.slice(7, 14) // Previous 7 days
+export function InsightsPanel({ hasData }: InsightsPanelProps) {
+  const [review, setReview] = useState<WeeklyReview | null>(null)
+  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState("")
 
-  const avgMood =
-    recentEntries.length > 0 ? recentEntries.reduce((sum, entry) => sum + entry.mood, 0) / recentEntries.length : 0
-  const avgEnergy =
-    recentEntries.length > 0 ? recentEntries.reduce((sum, entry) => sum + entry.energy, 0) / recentEntries.length : 0
-  const avgAnxiety =
-    recentEntries.length > 0 ? recentEntries.reduce((sum, entry) => sum + entry.anxiety, 0) / recentEntries.length : 0
+  const generateReview = async () => {
+    const token = localStorage.getItem("token")
+    if (!token) {
+      window.location.href = "/login"
+      return
+    }
 
-  const prevAvgMood =
-    olderEntries.length > 0 ? olderEntries.reduce((sum, entry) => sum + entry.mood, 0) / olderEntries.length : avgMood
-  const prevAvgEnergy =
-    olderEntries.length > 0
-      ? olderEntries.reduce((sum, entry) => sum + entry.energy, 0) / olderEntries.length
-      : avgEnergy
-  const prevAvgAnxiety =
-    olderEntries.length > 0
-      ? olderEntries.reduce((sum, entry) => sum + entry.anxiety, 0) / olderEntries.length
-      : avgAnxiety
-
-  const moodTrend = avgMood - prevAvgMood
-  const energyTrend = avgEnergy - prevAvgEnergy
-  const anxietyTrend = prevAvgAnxiety - avgAnxiety // Inverted because lower anxiety is better
-
-  // Journal sentiment analysis
-  const recentJournalEntries = journalEntries.slice(0, 7)
-  const sentimentCounts = recentJournalEntries.reduce(
-    (acc, entry) => {
-      if (entry.sentiment) {
-        acc[entry.sentiment] = (acc[entry.sentiment] || 0) + 1
+    setIsLoading(true)
+    setError("")
+    try {
+      const response = await fetch("/api/ai/weekly-review", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const result = (await response.json()) as { review?: WeeklyReview | null; error?: string }
+      if (!response.ok) {
+        throw new Error(result.error || "Your reflection could not be generated.")
       }
-      return acc
-    },
-    {} as Record<string, number>,
-  )
 
-  const getTrendIcon = (trend: number) => {
-    if (trend > 0.5) return <TrendingUp className="w-4 h-4 text-green-600" />
-    if (trend < -0.5) return <TrendingDown className="w-4 h-4 text-red-600" />
-    return <Minus className="w-4 h-4 text-gray-600" />
-  }
-
-  const getTrendColor = (trend: number) => {
-    if (trend > 0.5) return "text-green-600"
-    if (trend < -0.5) return "text-red-600"
-    return "text-gray-600"
+      setReview(result.review ?? null)
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Your reflection could not be generated.")
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   return (
-    <div className="space-y-6">
-      {/* Weekly Summary */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Brain className="w-5 h-5" />
-            Weekly Summary
-          </CardTitle>
-          <CardDescription>Your mental health metrics for the past 7 days</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium flex items-center gap-2">
-                  <Heart className="w-4 h-4 text-primary" />
-                  Mood
-                </span>
-                <div className="flex items-center gap-1">
-                  {getTrendIcon(moodTrend)}
-                  <span className={`text-sm ${getTrendColor(moodTrend)}`}>
-                    {moodTrend > 0 ? "+" : ""}
-                    {moodTrend.toFixed(1)}
-                  </span>
-                </div>
-              </div>
-              <Progress value={(avgMood / 10) * 100} className="h-2" />
-              <span className="text-xs text-muted-foreground">{avgMood.toFixed(1)}/10</span>
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium flex items-center gap-2">
-                  <Zap className="w-4 h-4 text-secondary" />
-                  Energy
-                </span>
-                <div className="flex items-center gap-1">
-                  {getTrendIcon(energyTrend)}
-                  <span className={`text-sm ${getTrendColor(energyTrend)}`}>
-                    {energyTrend > 0 ? "+" : ""}
-                    {energyTrend.toFixed(1)}
-                  </span>
-                </div>
-              </div>
-              <Progress value={(avgEnergy / 10) * 100} className="h-2" />
-              <span className="text-xs text-muted-foreground">{avgEnergy.toFixed(1)}/10</span>
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium flex items-center gap-2">
-                  <Brain className="w-4 h-4 text-accent" />
-                  Calm Level
-                </span>
-                <div className="flex items-center gap-1">
-                  {getTrendIcon(anxietyTrend)}
-                  <span className={`text-sm ${getTrendColor(anxietyTrend)}`}>
-                    {anxietyTrend > 0 ? "+" : ""}
-                    {anxietyTrend.toFixed(1)}
-                  </span>
-                </div>
-              </div>
-              <Progress value={((10 - avgAnxiety) / 10) * 100} className="h-2" />
-              <span className="text-xs text-muted-foreground">{(10 - avgAnxiety).toFixed(1)}/10</span>
-            </div>
+    <Card className="overflow-hidden border-teal-100/80 bg-white/90 shadow-lg shadow-slate-900/5">
+      <div className="h-1.5 bg-gradient-to-r from-teal-500 via-cyan-500 to-rose-400" />
+      <CardHeader>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-50 text-teal-800">
+                <Brain className="h-5 w-5" />
+              </span>
+              Your week, reflected
+            </CardTitle>
+            <CardDescription className="mt-2">A gentle perspective on your recent check-ins</CardDescription>
           </div>
-        </CardContent>
-      </Card>
-
-      {/* Journal Insights */}
-      {recentJournalEntries.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Journal Sentiment</CardTitle>
-            <CardDescription>Emotional tone of your recent journal entries</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex gap-2 flex-wrap">
-              {Object.entries(sentimentCounts).map(([sentiment, count]) => (
-                <Badge
-                  key={sentiment}
-                  variant="secondary"
-                  className={
-                    sentiment === "positive"
-                      ? "bg-green-100 text-green-800 border-green-200"
-                      : sentiment === "negative"
-                        ? "bg-red-100 text-red-800 border-red-200"
-                        : "bg-blue-100 text-blue-800 border-blue-200"
-                  }
-                >
-                  {sentiment} ({count})
-                </Badge>
-              ))}
+          {review && (
+            <Badge variant="secondary" className="gap-1 bg-teal-50 text-teal-800">
+              <Sparkles className="h-3 w-3" />
+              Gemini
+            </Badge>
+          )}
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {!hasData ? (
+          <div className="rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-600">
+            Add a mood check-in or journal entry to start a reflection on your week.
+          </div>
+        ) : review ? (
+          <>
+            <p className="text-sm leading-6 text-slate-700">{review.summary}</p>
+            {review.patterns.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {review.patterns.map((pattern) => (
+                  <Badge key={pattern} variant="outline" className="whitespace-normal border-teal-100 bg-teal-50/60 text-teal-900">
+                    {pattern}
+                  </Badge>
+                ))}
+              </div>
+            )}
+            <div className="rounded-2xl border border-cyan-100 bg-cyan-50/60 p-4">
+              <p className="text-xs font-semibold uppercase tracking-wide text-cyan-900">A question to sit with</p>
+              <p className="mt-1 text-sm leading-6 text-slate-700">{review.reflectionQuestion}</p>
             </div>
-          </CardContent>
-        </Card>
-      )}
+            <div className="rounded-2xl border border-rose-100 bg-rose-50/50 p-4">
+              <p className="text-xs font-semibold uppercase tracking-wide text-rose-900">A gentle experiment</p>
+              <p className="mt-1 text-sm leading-6 text-slate-700">{review.gentleExperiment}</p>
+            </div>
+          </>
+        ) : (
+          <div className="rounded-2xl bg-slate-50 p-4 text-sm leading-6 text-slate-600">
+            Your recent entries stay private until you choose to generate a reflection.
+          </div>
+        )}
 
-      {/* Personalized Recommendations */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Personalized Recommendations</CardTitle>
-          <CardDescription>Based on your recent patterns</CardDescription>
-        </CardHeader>
-        <CardContent>
+        {error && (
+          <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-800">
+            {error}
+          </p>
+        )}
+
+        {hasData && (
           <div className="space-y-3">
-            {avgMood < 5 && (
-              <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                <p className="text-sm text-blue-800">
-                  Your mood has been lower recently. Consider engaging in activities that bring you joy or reaching out
-                  to supportive friends.
-                </p>
-              </div>
-            )}
-
-            {avgEnergy < 4 && (
-              <div className="p-3 bg-orange-50 border border-orange-200 rounded-lg">
-                <p className="text-sm text-orange-800">
-                  Your energy levels seem low. Prioritize good sleep, regular exercise, and consider if you're taking on
-                  too much.
-                </p>
-              </div>
-            )}
-
-            {avgAnxiety > 7 && (
-              <div className="p-3 bg-purple-50 border border-purple-200 rounded-lg">
-                <p className="text-sm text-purple-800">
-                  You've been experiencing higher anxiety. Try deep breathing exercises, meditation, or consider
-                  speaking with a mental health professional.
-                </p>
-              </div>
-            )}
-
-            {moodTrend > 1 && (
-              <div className="p-3 bg-green-50 border border-green-200 rounded-lg">
-                <p className="text-sm text-green-800">
-                  Great progress! Your mood has been improving. Keep up whatever positive changes you've been making.
-                </p>
-              </div>
-            )}
-
-            {recentEntries.length === 0 && (
-              <div className="p-3 bg-gray-50 border border-gray-200 rounded-lg">
-                <p className="text-sm text-gray-800">
-                  Start tracking your mood daily to receive personalized insights and recommendations.
-                </p>
-              </div>
-            )}
+            <Button onClick={generateReview} disabled={isLoading} className="w-full gap-2 rounded-xl bg-teal-700 hover:bg-teal-800">
+              {isLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : review ? (
+                <RefreshCw className="h-4 w-4" />
+              ) : (
+                <MessageCircleHeart className="h-4 w-4" />
+              )}
+              {isLoading ? "Reflecting…" : review ? "Refresh reflection" : "Generate weekly reflection"}
+            </Button>
+            <p className="text-xs leading-5 text-slate-500">
+              When you request this, recent mood check-ins and journal excerpts are sent to Google Gemini. This is a
+              reflection aid, not a diagnosis.
+            </p>
           </div>
-        </CardContent>
-      </Card>
-    </div>
+        )}
+      </CardContent>
+    </Card>
   )
 }

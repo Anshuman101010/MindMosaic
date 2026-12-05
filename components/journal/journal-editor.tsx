@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
-import { Sparkles, Save, Loader2 } from "lucide-react"
+import { AlertCircle, CheckCircle2, Sparkles, Save, Loader2, ShieldCheck } from "lucide-react"
 
 interface JournalEditorProps {
   onSave?: (entry: {
@@ -25,13 +25,23 @@ export function JournalEditor({ onSave }: JournalEditorProps) {
   const [isGeneratingInsights, setIsGeneratingInsights] = useState(false)
   const [aiInsights, setAiInsights] = useState("")
   const [sentiment, setSentiment] = useState("")
+  const [themes, setThemes] = useState<string[]>([])
+  const [error, setError] = useState("")
+  const [saved, setSaved] = useState(false)
 
   const generateInsights = async () => {
     if (!content.trim()) return
 
     setIsGeneratingInsights(true)
+    setError("")
+    setSaved(false)
     try {
       const token = localStorage.getItem("token")
+      if (!token) {
+        window.location.href = "/login"
+        return
+      }
+
       const response = await fetch("/api/journal/insights", {
         method: "POST",
         headers: {
@@ -41,13 +51,21 @@ export function JournalEditor({ onSave }: JournalEditorProps) {
         body: JSON.stringify({ content }),
       })
 
-      if (response.ok) {
-        const data = await response.json()
-        setAiInsights(data.insights)
-        setSentiment(data.sentiment)
+      const data = (await response.json()) as {
+        insights?: string
+        sentiment?: string
+        themes?: string[]
+        error?: string
       }
-    } catch (error) {
-      console.error("Error generating insights:", error)
+      if (!response.ok || !data.insights) {
+        throw new Error(data.error || "Your reflection could not be generated. Please try again.")
+      }
+
+      setAiInsights(data.insights)
+      setSentiment(data.sentiment || "")
+      setThemes(data.themes || [])
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Your reflection could not be generated.")
     } finally {
       setIsGeneratingInsights(false)
     }
@@ -57,8 +75,15 @@ export function JournalEditor({ onSave }: JournalEditorProps) {
     if (!content.trim()) return
 
     setIsLoading(true)
+    setError("")
+    setSaved(false)
     try {
       const token = localStorage.getItem("token")
+      if (!token) {
+        window.location.href = "/login"
+        return
+      }
+
       const response = await fetch("/api/journal", {
         method: "POST",
         headers: {
@@ -73,18 +98,25 @@ export function JournalEditor({ onSave }: JournalEditorProps) {
         }),
       })
 
-      if (response.ok) {
-        const entry = await response.json()
-        onSave?.(entry)
-
-        // Reset form
-        setTitle("")
-        setContent("")
-        setAiInsights("")
-        setSentiment("")
+      const result = (await response.json()) as { id?: string; error?: string }
+      if (!response.ok) {
+        throw new Error(result.error || "Your journal entry could not be saved.")
       }
-    } catch (error) {
-      console.error("Error saving journal entry:", error)
+
+      onSave?.({
+        title: title || "Untitled Entry",
+        content,
+        aiInsights,
+        sentiment,
+      })
+      setTitle("")
+      setContent("")
+      setAiInsights("")
+      setSentiment("")
+      setThemes([])
+      setSaved(true)
+    } catch (requestError) {
+      setError(requestError instanceof Error ? requestError.message : "Your journal entry could not be saved.")
     } finally {
       setIsLoading(false)
     }
@@ -106,7 +138,7 @@ export function JournalEditor({ onSave }: JournalEditorProps) {
       <CardHeader>
         <CardTitle className="text-2xl font-bold">Journal Entry</CardTitle>
         <CardDescription>
-          Write about your thoughts, feelings, and experiences. Our AI will help you gain insights.
+          Write freely, then ask Gemini for a gentle reflection. You choose when to share an entry for AI processing.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -138,12 +170,17 @@ export function JournalEditor({ onSave }: JournalEditorProps) {
               variant="outline"
               size="sm"
               onClick={generateInsights}
-              disabled={!content.trim() || isGeneratingInsights}
+              disabled={!content.trim() || isGeneratingInsights || isLoading}
               className="gap-2 bg-transparent"
             >
               {isGeneratingInsights ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
               Generate AI Insights
             </Button>
+          </div>
+          <div className="flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2 text-xs leading-5 text-slate-600">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" />
+            When you request a reflection, this entry is sent to Google Gemini. Avoid including details you do not want
+            processed by the provider.
           </div>
         </div>
 
@@ -153,30 +190,63 @@ export function JournalEditor({ onSave }: JournalEditorProps) {
             <CardHeader className="pb-3">
               <CardTitle className="text-lg flex items-center gap-2">
                 <Sparkles className="w-5 h-5 text-cyan-600" />
-                AI Insights
-                {sentiment && <Badge className={getSentimentColor(sentiment)}>{sentiment}</Badge>}
+                AI reflection
+                {sentiment && <Badge className={getSentimentColor(sentiment)}>Tone: {sentiment}</Badge>}
               </CardTitle>
             </CardHeader>
             <CardContent>
               <p className="text-slate-700 leading-relaxed">{aiInsights}</p>
+              {themes.length > 0 && (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {themes.map((theme) => (
+                    <Badge key={theme} variant="outline" className="border-teal-200 bg-white/70 text-teal-900">
+                      {theme}
+                    </Badge>
+                  ))}
+                </div>
+              )}
+              <p className="mt-4 text-xs leading-5 text-slate-500">
+                This is a reflection aid, not a diagnosis or substitute for professional care.
+              </p>
             </CardContent>
           </Card>
+        )}
+
+        {error && (
+          <div role="alert" className="flex items-start gap-2 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-800">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            {error}
+          </div>
+        )}
+        {saved && (
+          <div role="status" className="flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+            <CheckCircle2 className="h-4 w-4" />
+            Your entry is saved to your journal.
+          </div>
         )}
 
         {/* Save Button */}
         <div className="flex justify-end gap-3">
           <Button
             variant="outline"
+            disabled={isLoading || isGeneratingInsights}
             onClick={() => {
               setTitle("")
               setContent("")
               setAiInsights("")
               setSentiment("")
+              setThemes([])
+              setError("")
+              setSaved(false)
             }}
           >
             Clear
           </Button>
-          <Button onClick={handleSave} disabled={!content.trim() || isLoading} className="gap-2">
+          <Button
+            onClick={handleSave}
+            disabled={!content.trim() || isLoading || isGeneratingInsights}
+            className="gap-2"
+          >
             {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             Save Entry
           </Button>

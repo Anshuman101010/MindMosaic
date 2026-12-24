@@ -115,8 +115,8 @@ export function JournalList({ refreshTrigger }: JournalListProps) {
       {entries.map((entry) => {
         const isExpanded = expandedEntries.has(entry.id)
         return (
-          <Card key={entry.id} className="transition-all hover:shadow-md">
-            <CardHeader>
+          <Card key={entry.id} className="overflow-hidden rounded-2xl border-white/80 bg-white/85 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-cyan-900/[0.06]">
+            <CardHeader className="px-5 py-5 sm:px-6">
               <div className="flex items-start justify-between">
                 <div className="flex-1">
                   <CardTitle className="text-lg">{entry.title || "Untitled Entry"}</CardTitle>
@@ -146,7 +146,7 @@ export function JournalList({ refreshTrigger }: JournalListProps) {
                 </Button>
               </div>
             </CardHeader>
-            <CardContent>
+            <CardContent className="px-5 pb-5 sm:px-6 sm:pb-6">
               <div className="space-y-4">
                 <div className="prose prose-sm max-w-none">
                   <p className="text-slate-700 leading-relaxed whitespace-pre-wrap">

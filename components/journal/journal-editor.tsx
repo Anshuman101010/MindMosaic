@@ -28,6 +28,8 @@ export function JournalEditor({ onSave }: JournalEditorProps) {
   const [themes, setThemes] = useState<string[]>([])
   const [error, setError] = useState("")
   const [saved, setSaved] = useState(false)
+  const wordCount = content.trim() ? content.trim().split(/\s+/).length : 0
+  const writingProgress = Math.min((wordCount / 300) * 100, 100)
 
   const generateInsights = async () => {
     if (!content.trim()) return
@@ -134,14 +136,14 @@ export function JournalEditor({ onSave }: JournalEditorProps) {
   }
 
   return (
-    <Card className="w-full max-w-4xl mx-auto">
-      <CardHeader>
-        <CardTitle className="text-2xl font-bold">Journal Entry</CardTitle>
-        <CardDescription>
+    <Card className="mx-auto w-full max-w-4xl overflow-hidden rounded-[1.75rem] border-white/80 bg-white/90 shadow-xl shadow-slate-900/[0.06] backdrop-blur-sm transition-shadow duration-300 hover:shadow-2xl hover:shadow-cyan-900/[0.08]">
+      <CardHeader className="border-b border-slate-100/80 bg-gradient-to-r from-white via-cyan-50/30 to-violet-50/40 px-6 py-6 sm:px-8">
+        <CardTitle className="text-2xl font-semibold tracking-tight text-slate-900">Journal Entry</CardTitle>
+        <CardDescription className="max-w-2xl leading-6">
           Write freely, then ask Gemini for a gentle reflection. You choose when to share an entry for AI processing.
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-6 px-6 py-6 sm:px-8 sm:py-8">
         {/* Title Input */}
         <div className="space-y-2">
           <Label htmlFor="title">Title (Optional)</Label>
@@ -150,7 +152,7 @@ export function JournalEditor({ onSave }: JournalEditorProps) {
             placeholder="Give your entry a title..."
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="text-lg"
+            className="h-12 rounded-xl border-slate-200 bg-white/80 text-lg transition-shadow focus-visible:ring-cyan-500/30"
           />
         </div>
 
@@ -162,10 +164,14 @@ export function JournalEditor({ onSave }: JournalEditorProps) {
             placeholder="How are you feeling today? What's on your mind? Write freely about your thoughts, experiences, or anything you'd like to reflect on..."
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            className="min-h-[300px] text-base leading-relaxed resize-none"
+            className="min-h-[300px] resize-none rounded-2xl border-slate-200 bg-gradient-to-b from-white to-slate-50/50 px-4 py-4 text-base leading-7 transition-shadow placeholder:text-slate-400 focus-visible:ring-cyan-500/30"
           />
-          <div className="flex justify-between items-center text-sm text-muted-foreground">
-            <span>{content.length} characters</span>
+          <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+            <div className="flex items-center gap-3">
+              <span>{wordCount} {wordCount === 1 ? "word" : "words"}</span>
+              <span aria-hidden="true" className="h-1 w-1 rounded-full bg-slate-300" />
+              <span>{content.length} characters</span>
+            </div>
             <Button
               variant="outline"
               size="sm"
@@ -176,6 +182,19 @@ export function JournalEditor({ onSave }: JournalEditorProps) {
               {isGeneratingInsights ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
               Generate AI Insights
             </Button>
+          </div>
+          <div
+            role="progressbar"
+            aria-label="Writing progress toward 300 words"
+            aria-valuemin={0}
+            aria-valuemax={300}
+            aria-valuenow={Math.min(wordCount, 300)}
+            className="h-1 overflow-hidden rounded-full bg-slate-100"
+          >
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-violet-500 transition-[width] duration-300 ease-out"
+              style={{ width: `${writingProgress}%` }}
+            />
           </div>
           <div className="flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2 text-xs leading-5 text-slate-600">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" />

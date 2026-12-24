@@ -20,6 +20,9 @@ yarn-error.log*
 .env*
 !.env.example
 
+# Local SQLite databases
+/prisma/*.db
+
 # vercel
 .vercel
 

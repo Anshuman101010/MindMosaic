@@ -36,28 +36,51 @@ export default function DashboardPage() {
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        setIsLoading(true)
+        fetchUserData()
+      }
+    }
+
+    window.addEventListener("pageshow", handlePageShow)
     fetchUserData()
+
+    return () => {
+      window.removeEventListener("pageshow", handlePageShow)
+    }
   }, [])
 
   const fetchUserData = async () => {
     try {
       const token = localStorage.getItem("token")
       if (!token) {
-        window.location.href = "/login"
+        window.location.replace("/login")
         return
       }
 
       // Fetch user info, mood entries, and journal entries
-      const [userRes, moodRes, journalRes] = await Promise.all([
-        fetch("/api/user", { headers: { Authorization: `Bearer ${token}` } }),
+      const userRes = await fetch("/api/user", {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+
+      if (userRes.status === 401) {
+        localStorage.removeItem("token")
+        window.location.replace("/login")
+        return
+      }
+
+      if (!userRes.ok) {
+        throw new Error("Unable to verify your session")
+      }
+
+      const [userData, moodRes, journalRes] = await Promise.all([
+        userRes.json(),
         fetch("/api/mood", { headers: { Authorization: `Bearer ${token}` } }),
         fetch("/api/journal", { headers: { Authorization: `Bearer ${token}` } }),
       ])
 
-      if (userRes.ok) {
-        const userData = await userRes.json()
-        setUserData(userData)
-      }
+      setUserData(userData)
 
       if (moodRes.ok) {
         const moodData = await moodRes.json()
